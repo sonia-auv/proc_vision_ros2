@@ -60,7 +60,7 @@ class YOLOv8:
 
         options = ort.SessionOptions()
         # Create an inference session using the ONNX model and specify execution providers
-        self.session = ort.InferenceSession(self.onnx_model, providers=["TensorrtExecutionProvider", "CUDAExecutionProvider"])#, "CPUExecutionProvider"])
+        self.session = ort.InferenceSession(self.onnx_model, providers=["TensorrtExecutionProvider", "CUDAExecutionProvider", "CPUExecutionProvider"])#, "CPUExecutionProvider"])
 
         # Get the model inputs
         model_inputs = self.session.get_inputs()

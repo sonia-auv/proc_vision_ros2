@@ -60,6 +60,7 @@ class VisionNode(Node):
 
         #Depth
         self.__zed_depth = self.create_subscription(Image, "zed/zed_node/depth/depth_registered", self.__get_depth, 10)
+        self.__zed_depth = self.create_subscription(Image, "proc_simulation/front_depth", self.__get_depth, 10)
         self.__actual = None
         self.__deep_last = None
 
@@ -125,10 +126,8 @@ class VisionNode(Node):
             if(self.camera_front):
                 #get the depth for each element see by the front camera
                 for detect in detections.detected_object:
-                    self.get_logger().info(f"3")
-                    self.get_logger().info(detect.class_name)
                     detect.distance = self.get_deep_istogram(int(detect.top_left_x), int(detect.bottom_right_x), int(detect.top_left_y) ,int(detect.bottom_right_y))
-                    if(detect.class_name == "torpedo-poster" or detect.class_name == "gate-shark" or detect.class_name == "gate-sawfish" or detect.class_name == "shark" or detect.class_name == "sawfish"):
+                    if(self.camera_front):
                         angle_alpha,ditance_beta,angle_teta,distance_teta = self.get_angle(int(detect.top_left_x), int(detect.bottom_right_x), int(detect.top_left_y) ,int(detect.bottom_right_y))
                         detect.angle_alpha = angle_alpha
                         detect.distance_beta = ditance_beta
@@ -180,8 +179,8 @@ class VisionNode(Node):
         x10 = (x2-x1)//10
 
         # part to get all pixels in bounding box
-        area_seeLeft = self.__actual[min(max(0,x1),IMAGE_WIDTH) + x10 :min(max(0,x1),IMAGE_WIDTH) + x10*2, min(max(0,y1),IMAGE_HEIGTH):min(max(0,y2),IMAGE_HEIGTH)]
-        area_seeMid = self.__actual[(min(max(0,x1),IMAGE_WIDTH)+min(max(0,x2),IMAGE_WIDTH))//2 - (x10//2) :(min(max(0,x1),IMAGE_WIDTH)+min(max(0,x2),IMAGE_WIDTH))//2 + (x10//2), min(max(0,y1),IMAGE_HEIGTH):min(max(0,y2),IMAGE_HEIGTH)]
+        area_seeLeft = self.__actual[min(max(0,y1),IMAGE_HEIGTH):min(max(0,y2),IMAGE_HEIGTH),min(max(0,x1),IMAGE_WIDTH) + x10 :min(max(0,x1),IMAGE_WIDTH) + x10*2]
+        area_seeMid = self.__actual[min(max(0,y1),IMAGE_HEIGTH):min(max(0,y2),IMAGE_HEIGTH),(min(max(0,x1),IMAGE_WIDTH)+min(max(0,x2),IMAGE_WIDTH))//2 - (x10//2) :(min(max(0,x1),IMAGE_WIDTH)+min(max(0,x2),IMAGE_WIDTH))//2 + (x10//2)]
 
         # part to generate the histogram to get the most probable value for the depth
         distanceX1 = np.histogram(area_seeMid,range = (0,25000),bins=2500)[0].argmax()
@@ -238,7 +237,7 @@ class VisionNode(Node):
                 return float(60)
 
         # part to get all pixels in bouding box
-        area_see = self.__actual[min(max(0,x1),IMAGE_WIDTH):min(max(0,x2),IMAGE_WIDTH), min(max(0,y1),IMAGE_HEIGTH):min(max(0,y2),IMAGE_HEIGTH)]
+        area_see = self.__actual[min(max(0,y1),IMAGE_HEIGTH):min(max(0,y2),IMAGE_HEIGTH),min(max(0,x1),IMAGE_WIDTH):min(max(0,x2),IMAGE_WIDTH)]
 
         # part to generate the histogram to get the most probable value for the depth
         histo = np.histogram(area_see,range = (0,65535),bins=6553)[0]

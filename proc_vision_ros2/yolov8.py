@@ -203,12 +203,12 @@ class YOLOv8:
             classif = Detection()
             classif.top_left_x = float(boxes[i][0])
             classif.top_left_y = float(boxes[i][1])
-            classif.top_right_x = float(boxes[i][0])
-            classif.top_right_y = float(boxes[i][1]+boxes[i][3])
+            classif.top_right_x = float(boxes[i][0]+boxes[i][2])
+            classif.top_right_y = float(boxes[i][1])
             classif.bottom_right_x = float(boxes[i][0]+boxes[i][2])
             classif.bottom_right_y = float(boxes[i][1]+boxes[i][3])
-            classif.bottom_left_x = float(boxes[i][0]+boxes[i][2])
-            classif.bottom_left_y = float(boxes[i][1])
+            classif.bottom_left_x = float(boxes[i][0])
+            classif.bottom_left_y = float(boxes[i][1]+boxes[i][3])
             classif.confidence = float(scores[i])
             classif.class_name = self.classes[int(class_ids[i])]
             classif.frame_id = self.frame_id

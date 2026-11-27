@@ -119,10 +119,8 @@ class VisionNode(Node):
     def __img_detection(self, msg: Image, model: YOLOv8) -> DetectionArray:
         try:
 
-            self.get_logger().info(f"1")
-            # self.actualise_deep()
+            self.actualise_deep()
             detections = model.detect(self.br.imgmsg_to_cv2(msg), msg.header.frame_id)
-            self.get_logger().info(f"2")
             if(self.camera_front):
                 #get the depth for each element see by the front camera
                 for detect in detections.detected_object:
@@ -209,7 +207,6 @@ class VisionNode(Node):
         hypo = math.sqrt((pointx2-pointx1)*(pointx2-pointx1)+(pointy2-pointy1)*(pointy2-pointy1))
 
         if hypo == 0:
-            self.get_logger().info("issue hypo "+ str(hypo))
             return float(angleX),float(pointSubY/UNIT),float(0),float(0)
         
         angleTeta = math.asin(-(pointx2-pointx1)/hypo)

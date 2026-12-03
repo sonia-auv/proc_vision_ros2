@@ -17,7 +17,7 @@ namespace proc_vision_ros2
     #define isFP16 true
 
     // Define whether to perform model warmup
-    #define warmup false
+    #define warmup true
 
     // Constructor for the Yolo class
     Yolo::Yolo(string model_path, nvinfer1::ILogger& logger)
@@ -139,6 +139,16 @@ namespace proc_vision_ros2
         cuda_preprocess(image.ptr(), image.cols, image.rows, gpu_buffers[0], input_w, input_h, stream);
         // Synchronize the CUDA stream to ensure preprocessing is complete
         CUDA_CHECK(cudaStreamSynchronize(stream));
+
+        // Uncomment to exctrat what see the camera it<s output on bgr put tag as rgb
+        // cv::cuda::Stream cv_stream = cv::cuda::StreamAccessor::wrapStream(stream);
+
+        // cv::cuda::GpuMat gpu_mat(input_h,input_w,CV_8UC3,gpu_buffers[0]);
+        // cv::Mat cpu_mat;
+        // gpu_mat.download(cpu_mat,cv_stream);
+        // cv_stream.waitForCompletion();
+
+        // cv::imwrite("/home/sonia/ssd/ImageGPU.png", cpu_mat * 255.0);
     }
 
     // Perform inference using the TensorRT execution context
@@ -222,10 +232,10 @@ namespace proc_vision_ros2
             result.confidence = confidences[idx];
             result.top_left_x = boxes[idx].x;
             result.top_left_y = boxes[idx].y;
-            result.top_right_x = boxes[idx].x;
-            result.top_right_y = boxes[idx].y + boxes[idx].height;
-            result.top_left_x = boxes[idx].x + boxes[idx].width;
-            result.top_left_y = boxes[idx].y;
+            result.top_right_x = boxes[idx].x+ boxes[idx].width;
+            result.top_right_y = boxes[idx].y;
+            result.bottom_left_x = boxes[idx].x;
+            result.bottom_left_y = boxes[idx].y + boxes[idx].height;
             result.bottom_right_x = boxes[idx].x + boxes[idx].width;
             result.bottom_right_y = boxes[idx].y + boxes[idx].height;
             result.frame_id = frameId;

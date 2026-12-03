@@ -106,7 +106,7 @@ namespace proc_vision_ros2
          * @param y2 coordinate in y for the bottom right point
          * @param angle the variable to return result
          */
-        void getAngle(int x1, int y1, int x2, int y2, AngleDetection angle);
+        void getAngle(int x1, int y1, int x2, int y2, AngleDetection& angle);
 
         /**
          * @brief Publishes node information of its state and quality.
@@ -149,11 +149,11 @@ namespace proc_vision_ros2
         AngleDetection _angle;
 
         // constant Image link need to be changed
-        const int ZEDVFOV = 52/2;
-        const int ZEDHFOV = 82/2;
+        const int ZEDVFOV = 56/2;
+        const int ZEDHFOV = 102/2;
         const int IMAGEWIDTH = 1280;
         const int IMAGEHEIGTH = 720;
 
-        const int _UNIT=100;
+        const float _UNIT=100.0f;
     };
 }

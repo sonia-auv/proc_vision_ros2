@@ -2,8 +2,6 @@
   ros__parameters:
 
     models: [
-      "test_aquadome_2025",
-      "yolo11l",
-      "yolo11m",
-      "robosub-2025-v2"
+      "IA2026Aquadome_2i",
+      "IA2026AUV8"
       ]

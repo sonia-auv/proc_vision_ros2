@@ -144,9 +144,10 @@ namespace proc_vision_ros2
         try
         {
             actualiseDepth();
+            cv::imwrite("/home/sonia/ssd/ImageDEPTH.tiff", _actualDepth);
             detections.detected_object={};
             auto imageCV2 = cv_bridge::toCvCopy(msg);
-            if(imageCV2.type()== cv::CV8UC4){
+            if(imageCV2->image.type()== CV_8UC4){
                 // for zed, it's in bgra8
                 cv::Mat bgr_image;
                 cv::cvtColor(imageCV2->image,bgr_image, cv::COLOR_BGRA2BGR);
@@ -155,7 +156,7 @@ namespace proc_vision_ros2
                 model->detect(imageCV2->image,imageCV2->header.frame_id,detections);
             }
             if(_cameraFront){
-                for(sonia_common_ros2::msg::Detection detection : detections.detected_object){
+                for(sonia_common_ros2::msg::Detection& detection : detections.detected_object){
                     detection.distance = getDeepHistogram((int)detection.top_left_x,(int)detection.top_left_y,(int)detection.bottom_right_x,(int)detection.bottom_right_y);
                     getAngle((int)detection.top_left_x,(int)detection.top_left_y,(int)detection.bottom_right_x,(int)detection.bottom_right_y, _angle);
                     detection.angle_alpha = _angle.angle_alpha;
@@ -194,30 +195,29 @@ namespace proc_vision_ros2
     }
 
     float Proc_vision::getDeepHistogram(int x1, int y1, int x2, int y2){
-        cv::Range rows(min(max(0,x1),IMAGEWIDTH), min(max(0,x2),IMAGEWIDTH));
-        cv::Range cols(min(max(0,y1),IMAGEHEIGTH), min(max(0,y2),IMAGEHEIGTH));
+        cv::Range rows(min(max(0,y1),IMAGEHEIGTH), min(max(0,y2),IMAGEHEIGTH));
+        cv::Range cols(min(max(0,x1),IMAGEWIDTH), min(max(0,x2),IMAGEWIDTH));
         Mat subMatrice = _actualDepth(rows,cols);
         cv::Mat hist;
-        int histSize[] = {6553};
-        float range[] = {0, 65530};
+        int histSize = 2500;
+        float range[] = {0, 25000};
         const float* ranges[] = {range};
-        int channels[] = {0};
 
-        cv::calcHist(&subMatrice, 1, channels, cv::Mat(), hist, 1, histSize, ranges, true, false);
+        cv::calcHist(&subMatrice, 1, 0, cv::Mat(), hist, 1, &histSize, ranges, true, false);
 
-        double minVal, maxVal;
-        cv::Point minLoc, maxLoc;
+        cv::Point maxLoc(0,0);
 
-        cv::minMaxLoc(hist, &minVal, &maxVal, &minLoc, &maxLoc);
-        return maxVal/_UNIT;
+        cv::minMaxLoc(hist, nullptr, nullptr, nullptr, &maxLoc);
+
+        return maxLoc.y/_UNIT;
     }
 
-    void Proc_vision::getAngle(int x1, int y1, int x2, int y2, AngleDetection angle){
+    void Proc_vision::getAngle(int x1, int y1, int x2, int y2, AngleDetection& angle){
         int x10 = (x2-x1)/10;
-        cv::Range rowsLeft(min(max(0,x1)+ x10,IMAGEWIDTH), min(max(0,x1)+ x10*2,IMAGEWIDTH));
-        cv::Range colsLeft(min(max(0,y1),IMAGEHEIGTH), min(max(0,y2),IMAGEHEIGTH));
-        cv::Range rowsMid((min(max(0,x1),IMAGEWIDTH) + min(max(0,x2),IMAGEWIDTH))/2 - x10/2, (min(max(0,x2),IMAGEWIDTH)+ min(max(0,x2),IMAGEWIDTH))/2 + x10/2);
-        cv::Range colsMid(min(max(0,y1),IMAGEHEIGTH), min(max(0,y2),IMAGEHEIGTH));
+        cv::Range rowsLeft(min(max(0,y1),IMAGEHEIGTH), min(max(0,y2),IMAGEHEIGTH));
+        cv::Range colsLeft(min(max(0,x1)+ x10,IMAGEWIDTH), min(max(0,x1)+ x10*2,IMAGEWIDTH));
+        cv::Range rowsMid(min(max(0,y1),IMAGEHEIGTH), min(max(0,y2),IMAGEHEIGTH));
+        cv::Range colsMid(min(max(0,((x1 + x2)/2) - x10/2),IMAGEWIDTH), min(max(0,((x1 + x2)/2) + x10/2),IMAGEWIDTH));
 
         Mat subMatriceLeft = _actualDepth(rowsLeft,colsLeft);
         Mat subMatriceMid = _actualDepth(rowsMid,colsMid);
@@ -229,13 +229,12 @@ namespace proc_vision_ros2
         int channels[] = {0};
 
         cv::calcHist(&subMatriceLeft, 1, channels, cv::Mat(), histLeft, 1, histSize, ranges, true, false);
-        cv::calcHist(&subMatriceLeft, 1, channels, cv::Mat(), histMid, 1, histSize, ranges, true, false);
+        cv::calcHist(&subMatriceMid, 1, channels, cv::Mat(), histMid, 1, histSize, ranges, true, false);
 
-        double minValLeft, distanceLeft, distanceMid;
-        cv::Point minLocLeft, maxLocleft;
+        cv::Point distanceLeft(0,0), distanceMid(0,0);
 
-        cv::minMaxLoc(histLeft, &minValLeft, &distanceLeft, &minLocLeft, &maxLocleft);
-        cv::minMaxLoc(histMid, &minValLeft, &distanceMid, &minLocLeft, &maxLocleft);
+        cv::minMaxLoc(histLeft, nullptr, nullptr, nullptr, &distanceLeft);
+        cv::minMaxLoc(histMid, nullptr, nullptr, nullptr, &distanceMid);
 
         int centreX = (x1+x2)/2;
         int centreY = (y1+y2)/2;
@@ -244,27 +243,27 @@ namespace proc_vision_ros2
         double angleY = (IMAGEHEIGTH/2 -centreY)*ZEDVFOV/IMAGEHEIGTH;
         double angle2 = (IMAGEWIDTH/2 -x1+x10)*ZEDHFOV/IMAGEWIDTH;
 
-        double pointXMid = cos(angleX) * distanceMid;
-        double pointYMid = sin(angleX) * distanceMid;
+        double pointXMid = cos(angleX * (M_PI / 180)) * distanceMid.y;
+        double pointYMid = sin(angleX * (M_PI / 180)) * distanceMid.y;
 
-        double pointXLeft = cos(angle2) * distanceMid;
-        double pointYLeft = sin(angle2) * distanceMid;
+        double pointXLeft = cos(angle2 * (M_PI / 180)) * distanceLeft.y;
+        double pointYLeft = sin(angle2 * (M_PI / 180)) * distanceLeft.y;
 
-        double pointSubY = cos(angleY) * distanceMid;
+        double pointSubY = sin(angleY * (M_PI / 180)) * distanceMid.y;
 
         double hypo = sqrt((pointXLeft-pointXMid)*(pointXLeft-pointXMid)+(pointYLeft-pointYMid)*(pointYLeft-pointYMid));
 
         if(hypo < 0.01){
             angle.angle_alpha = angleX;
-            angle.distance_beta = pointSubY/_UNIT;
+            angle.distance_beta = pointSubY /_UNIT;
             angle.angle_teta = 0.0;
             angle.distance_teta = 0.0;
         }else{
             double angleTeta = - asin((pointXMid - pointXLeft)/hypo);
             double newDistanceY = sin(angleTeta)*pointXMid+ cos(angleTeta)*pointYMid;
             angle.angle_alpha = angleX;
-            angle.distance_beta = pointSubY/_UNIT;
-            angle.angle_teta = angleTeta;
+            angle.distance_beta = pointSubY /_UNIT;
+            angle.angle_teta = angleTeta * (180 / M_PI);
             angle.distance_teta = newDistanceY/_UNIT;
         }
     }
